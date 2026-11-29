@@ -16,7 +16,10 @@ let logoFrames = [];
 let musicaMenu;
 let telasRound = [];
 let somTiro;
-
+let gameOverSound;
+let vitoriaSound;
+let alarmeSound;
+let morteTrevor;
 let sprites = {
   baixo: [],
   cima: [],
@@ -272,6 +275,12 @@ function preload() {
     baixo: loadImage("Assets/Tiro/Tiro - Baixo.png"),
   };
 
+  gameOverSound = loadSound("Assets/audio/gameover.mp3");
+  vitoriaSound = loadSound("Assets/audio/vitoria.mp3");
+  alarmeSound = loadSound("Assets/audio/alarme.mp3");
+
+  morteTrevor = loadImage("Assets/Personagem/Morte/Morte.png");
+
   somTiro = loadSound("Assets/audio/tiro.mp3");
   cenario = loadImage("Assets/cenário/cenario.png");
 
@@ -432,6 +441,10 @@ function preload() {
 function setup() {
   createCanvas(windowWidth, windowHeight);
 
+  if (somTiro && somTiro.isLoaded()) {
+    somTiro.playMode("restart");
+  }
+
   menu = new Menu(backmenu, spritesBotao, logoFrames, fonte);
 
   jogador = new Jogador(width / 2, height * 0.65, sprites);
@@ -469,7 +482,7 @@ function atirar() {
   tiros.push(tiro);
 
   if (somTiro && somTiro.isLoaded()) {
-    somTiro.setVolume(0.5); // ajuste o volume entre 0 e 1
+    somTiro.setVolume(0.5);
     somTiro.play();
   }
 }
@@ -561,12 +574,12 @@ function draw() {
     return;
   }
 
-  if (
-    estadoJogo === "jogando" &&
-    (jogador.vida <= 0 || servidor.foiDestruido())
-  ) {
+  if (estadoJogo === "jogando" && jogador.vida <= 0) {
     capturarFundoFinal();
-    estadoJogo = "gameover";
+    jogador.iniciarMorte();
+    estadoJogo = "morrendo";
+  } else if (estadoJogo === "jogando" && servidor.foiDestruido()) {
+    finalizarGameOver();
   }
 
   if (
@@ -595,8 +608,7 @@ function draw() {
     bugs.length === 0 &&
     virus.length === 0
   ) {
-    capturarFundoFinal();
-    estadoJogo = "vitoria";
+    finalizarVitoria();
   }
 
   if (estadoJogo === "jogando") {
@@ -741,6 +753,7 @@ function draw() {
     ) {
       estadoRound = "avisoWarning";
       tempoInicioWarning = millis();
+      tocarAlarmeFinal();
     }
 
     // Mantém o aviso piscando durante 5 segundos.
@@ -818,9 +831,8 @@ function draw() {
       inimigoVirus.mostrarVida();
     }
 
-    if (jogador.vida <= 0 || servidor.foiDestruido()) {
-      capturarFundoFinal();
-      estadoJogo = "gameover";
+    if (servidor.foiDestruido()) {
+      finalizarGameOver();
     }
   }
 
@@ -830,6 +842,16 @@ function draw() {
 
   if (estadoJogo === "jogando" && hitboxesVisiveis) {
     mostrarHitboxes();
+  }
+
+  if (estadoJogo === "morrendo") {
+    if (jogador.morteConcluida) {
+      finalizarGameOver();
+    } else {
+      image(fundoFinal, 0, 0, width, height);
+      jogador.animarMorte();
+      jogador.mostrarMorte(morteTrevor);
+    }
   }
 
   if (estadoJogo === "gameover" || estadoJogo === "vitoria") {
@@ -906,7 +928,16 @@ function mostrarHitboxes() {
   pop();
 }
 
+function ativarAudioSeNecessario() {
+  const contextoAudio = getAudioContext();
+  if (contextoAudio.state !== "running") {
+    userStartAudio();
+  }
+}
+
 function mousePressed() {
+  ativarAudioSeNecessario();
+
   if (estadoJogo === "gameover" || estadoJogo === "vitoria") {
     if (clicouBotaoFinal("reiniciar")) {
       iniciarJogo();
@@ -921,11 +952,10 @@ function mousePressed() {
       return;
     }
 
-    userStartAudio();
 
     if (!menu.clicouJogar()) {
       if (!musicaMenu.isPlaying()) {
-        musicaMenu.setVolume(31);
+        musicaMenu.setVolume(0.31);
         musicaMenu.loop();
       }
     } else {
@@ -943,6 +973,10 @@ function mousePressed() {
 }
 
 function iniciarJogo() {
+  if (alarmeSound && alarmeSound.isLoaded()) alarmeSound.stop();
+  if (vitoriaSound && vitoriaSound.isLoaded()) vitoriaSound.stop();
+  if (gameOverSound && gameOverSound.isLoaded()) gameOverSound.stop();
+
   fundoFinal = null;
   fundoFinalCapturado = false;
   cavalos.length = 0;
@@ -962,6 +996,7 @@ function iniciarJogo() {
   jogador.andando = false;
   jogador.frameAtual = 0;
   jogador.tempoFrame = 0;
+  jogador.iniciarMorte();
 
   servidor.vida = servidor.vidaMaxima;
   posicionarServidor();
@@ -1003,6 +1038,48 @@ function clicouBotaoFinal(acao) {
     mouseY >= botao.y &&
     mouseY <= botao.y + botao.altura
   );
+}
+
+function tocarAlarmeFinal() {
+  if (alarmeSound && alarmeSound.isLoaded()) {
+    alarmeSound.stop();
+    alarmeSound.setVolume(0.7);
+    alarmeSound.play();
+  }
+}
+
+function finalizarVitoria() {
+  if (estadoJogo === "vitoria") return;
+
+  capturarFundoFinal();
+  estadoJogo = "vitoria";
+
+  if (alarmeSound && alarmeSound.isLoaded()) {
+    alarmeSound.stop();
+  }
+
+  if (vitoriaSound && vitoriaSound.isLoaded()) {
+    vitoriaSound.stop();
+    vitoriaSound.setVolume(0.5);
+    vitoriaSound.play();
+  }
+}
+
+function finalizarGameOver() {
+  if (estadoJogo === "gameover") return;
+
+  capturarFundoFinal();
+  estadoJogo = "gameover";
+
+  if (alarmeSound && alarmeSound.isLoaded()) {
+    alarmeSound.stop();
+  }
+
+  if (gameOverSound && gameOverSound.isLoaded()) {
+    gameOverSound.stop();
+    gameOverSound.setVolume(0.5);
+    gameOverSound.play();
+  }
 }
 
 function telaFinal() {
@@ -1122,6 +1199,8 @@ function jogar() {
 }
 
 function keyPressed() {
+  ativarAudioSeNecessario();
+
   if (estadoJogo === "gameover" || estadoJogo === "vitoria") {
     if (key.toLowerCase() === "r") {
       iniciarJogo();

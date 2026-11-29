@@ -19,6 +19,57 @@ class Jogador {
 
     this.vidaMaxima = 100;
     this.vida = this.vidaMaxima;
+
+    this.morteFrame = 0;
+    this.tempoMorte = 0;
+    this.morteConcluida = false;
+
+    this.mapeamentoMorte = [
+  { x: 252,  y: 439, largura: 129, altura: 234 },
+  { x: 406,  y: 439, largura: 152, altura: 234 },
+  { x: 576,  y: 439, largura: 146, altura: 234 },
+  { x: 724,  y: 439, largura: 175, altura: 234 },
+  { x: 901,  y: 439, largura: 173, altura: 234 },
+  { x: 1076, y: 439, largura: 186, altura: 234 },
+  { x: 1266, y: 439, largura: 199, altura: 234 },
+  { x: 1470, y: 439, largura: 196, altura: 234 },
+];
+  }
+
+  iniciarMorte() {
+    this.morteFrame = 0;
+    this.tempoMorte = 0;
+    this.morteConcluida = false;
+    this.andando = false;
+  }
+
+  animarMorte() {
+    if (this.morteConcluida) return;
+
+    this.tempoMorte++;
+    if (this.tempoMorte >= 8) {
+      this.tempoMorte = 0;
+      if (this.morteFrame < this.mapeamentoMorte.length - 1) {
+        this.morteFrame++;
+      } else {
+        this.morteConcluida = true;
+      }
+    }
+  }
+
+  mostrarMorte(spritesheet) {
+    const frame = this.mapeamentoMorte[this.morteFrame];
+    image(
+      spritesheet,
+      this.x,
+      this.y,
+      this.largura,
+      this.altura,
+      frame.x,
+      frame.y,
+      frame.largura,
+      frame.altura
+    );
   }
 
   mover() {
@@ -156,5 +207,5 @@ class Jogador {
       y + 40
     );
   }
-
+  
 }
