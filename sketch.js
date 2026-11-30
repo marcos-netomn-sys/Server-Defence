@@ -10,6 +10,9 @@ let jogador;
 let menu;
 let fonte;
 let estadoJogo = "menu";
+let jogoPausado = false;
+let imagemPausada = null;
+let tempoInicioPausa = 0;
 let hitboxesVisiveis = false;
 let spritesBotao = [];
 let logoFrames = [];
@@ -574,6 +577,13 @@ function draw() {
     return;
   }
 
+  if (estadoJogo === "jogando" && jogoPausado) {
+    if (imagemPausada) image(imagemPausada, 0, 0, width, height);
+    mostrarOverlayPausa();
+    mostrarBotaoPausa();
+    return;
+  }
+
   if (estadoJogo === "jogando" && jogador.vida <= 0) {
     capturarFundoFinal();
     jogador.iniciarMorte();
@@ -861,6 +871,10 @@ function draw() {
   if (estadoJogo === "jogando" && estadoRound === "warning") {
     mostrarWarning();
   }
+
+  if (estadoJogo === "jogando") {
+    mostrarBotaoPausa();
+  }
 }
 
 function mostrarWarning() {
@@ -928,6 +942,83 @@ function mostrarHitboxes() {
   pop();
 }
 
+function dimensoesBotaoPausa() {
+  const tamanho = 48;
+  return { x: width - tamanho - 18, y: 18, largura: tamanho, altura: tamanho };
+}
+
+function mostrarBotaoPausa() {
+  const b = dimensoesBotaoPausa();
+  push();
+  rectMode(CORNER);
+  noStroke();
+  fill(15, 24, 38, 220);
+  rect(b.x, b.y, b.largura, b.altura, 10);
+  fill(255);
+
+  if (jogoPausado) {
+    triangle(b.x + 18, b.y + 12, b.x + 18, b.y + 36, b.x + 36, b.y + 24);
+  } else {
+    rect(b.x + 15, b.y + 12, 6, 24, 2);
+    rect(b.x + 27, b.y + 12, 6, 24, 2);
+  }
+  pop();
+}
+
+function mostrarOverlayPausa() {
+  push();
+  noStroke();
+  fill(0, 0, 0, 145);
+  rect(0, 0, width, height);
+  textAlign(CENTER, CENTER);
+  textFont(fonte);
+  fill(255);
+  textSize(Math.min(48, width * 0.08));
+  text("PAUSADO", width / 2, height / 2 - 18);
+  textSize(Math.min(20, width * 0.035));
+  text("Clique no botão ou pressione P para continuar", width / 2, height / 2 + 28);
+  pop();
+}
+
+function pausarJogo() {
+  if (estadoJogo !== "jogando" || jogoPausado) return;
+
+  imagemPausada = get();
+  tempoInicioPausa = millis();
+  jogoPausado = true;
+
+  const contextoAudio = getAudioContext();
+  if (contextoAudio.state === "running") contextoAudio.suspend();
+}
+
+function retomarJogo() {
+  if (!jogoPausado) return;
+
+  const duracaoPausa = millis() - tempoInicioPausa;
+  if (Number.isFinite(tempoInicioJogo)) tempoInicioJogo += duracaoPausa;
+  if (Number.isFinite(tempoUltimoSpawn)) tempoUltimoSpawn += duracaoPausa;
+  if (Number.isFinite(tempoUltimoSpawnBug)) tempoUltimoSpawnBug += duracaoPausa;
+  if (Number.isFinite(tempoUltimoSpawnVirus)) tempoUltimoSpawnVirus += duracaoPausa;
+  if (Number.isFinite(tempoUltimoSpawnWarning)) tempoUltimoSpawnWarning += duracaoPausa;
+  if (Number.isFinite(tempoInicioWarning)) tempoInicioWarning += duracaoPausa;
+  if (Number.isFinite(tempoTransicaoRound)) tempoTransicaoRound += duracaoPausa;
+
+  jogoPausado = false;
+  imagemPausada = null;
+  userStartAudio();
+}
+
+function alternarPausa() {
+  if (jogoPausado) retomarJogo();
+  else pausarJogo();
+}
+
+function clicouBotaoPausa() {
+  const b = dimensoesBotaoPausa();
+  return mouseX >= b.x && mouseX <= b.x + b.largura &&
+    mouseY >= b.y && mouseY <= b.y + b.altura;
+}
+
 function ativarAudioSeNecessario() {
   const contextoAudio = getAudioContext();
   if (contextoAudio.state !== "running") {
@@ -936,7 +1027,17 @@ function ativarAudioSeNecessario() {
 }
 
 function mousePressed() {
+  if (estadoJogo === "jogando" && jogoPausado) {
+    if (clicouBotaoPausa()) retomarJogo();
+    return false;
+  }
+
   ativarAudioSeNecessario();
+
+  if (estadoJogo === "jogando" && clicouBotaoPausa()) {
+    pausarJogo();
+    return false;
+  }
 
   if (estadoJogo === "gameover" || estadoJogo === "vitoria") {
     if (clicouBotaoFinal("reiniciar")) {
@@ -973,6 +1074,10 @@ function mousePressed() {
 }
 
 function iniciarJogo() {
+  jogoPausado = false;
+  imagemPausada = null;
+  tempoInicioPausa = 0;
+
   if (alarmeSound && alarmeSound.isLoaded()) alarmeSound.stop();
   if (vitoriaSound && vitoriaSound.isLoaded()) vitoriaSound.stop();
   if (gameOverSound && gameOverSound.isLoaded()) gameOverSound.stop();
@@ -1199,6 +1304,13 @@ function jogar() {
 }
 
 function keyPressed() {
+  if (estadoJogo === "jogando" && (key.toLowerCase() === "p" || key === "Escape")) {
+    alternarPausa();
+    return false;
+  }
+
+  if (estadoJogo === "jogando" && jogoPausado) return false;
+
   ativarAudioSeNecessario();
 
   if (estadoJogo === "gameover" || estadoJogo === "vitoria") {
