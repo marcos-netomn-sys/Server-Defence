@@ -493,7 +493,7 @@ function atirar() {
 
   tiros.push(tiro);
 
-  if (somTiro && somTiro.isLoaded()) {
+  if (somTiro && somTiro.isLoaded() && !somTiro.isPlaying()) {
     somTiro.setVolume(0.3);
     somTiro.play();
   }
@@ -1208,7 +1208,7 @@ function clicouBotaoFinal(acao) {
 function tocarAlarmeFinal() {
   if (alarmeSound && alarmeSound.isLoaded()) {
     alarmeSound.stop();
-    alarmeSound.setVolume(0.7);
+    alarmeSound.setVolume(1.5);
     alarmeSound.play();
   }
 }
@@ -1374,6 +1374,12 @@ function jogar() {
   image(plantinha, width * 0.065, height * 0.2, 60, 60);
 
   image(plantinha, width * 0.05, height * 0.67, 60, 60);
+}
+function tocarTiro() {
+  if (somTiro?.isLoaded() && !somTiro.isPlaying()) {
+    somTiro.setVolume(0.3);
+    somTiro.play();
+  }
 }
 
 function keyPressed() {
