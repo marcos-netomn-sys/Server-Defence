@@ -2,6 +2,7 @@ let imgGameOver;
 let imgVitoria;
 let imgReiniciar;
 let imgMenu;
+let imgPausado;
 let imgPausar;
 let imgContinuar;
 let fundoFinal;
@@ -25,6 +26,7 @@ let gameOverSound;
 let vitoriaSound;
 let alarmeSound;
 let morteTrevor;
+let trilhaSonora;
 let sprites = {
   baixo: [],
   cima: [],
@@ -280,6 +282,8 @@ function preload() {
     baixo: loadImage("Assets/Tiro/Tiro - Baixo.png"),
   };
 
+  trilhaSonora = loadSound("Assets/audio/trilhaSonora.mp3");
+
   gameOverSound = loadSound("Assets/audio/gameover.mp3");
   vitoriaSound = loadSound("Assets/audio/vitoria.mp3");
   alarmeSound = loadSound("Assets/audio/alarme.mp3");
@@ -303,32 +307,9 @@ function preload() {
   imgVitoria = loadImage("Assets/cenário/Vitória.png");
   imgReiniciar = loadImage("Assets/cenário/Reiniciarbuttom.png");
   imgMenu = loadImage("Assets/cenário/Menubuttom.png");
-  imgPausado = loadImage("Assets/cenário/Pausado.png");
+  imgPausado = loadImage("Assets/cenário/pausado.png");
   imgPausar = loadImage("Assets/cenário/pausar.png");
   imgContinuar = loadImage("Assets/cenário/continuar.png");
-
-  function mostrarOverlayPausa() {
-  push();
-
-  // Escurece o fundo.
-  noStroke();
-  fill(0, 0, 0, 145);
-  rect(0, 0, width, height);
-
-  // Imagens dos botões.
-imageMode(CENTER);
-
-// Imagem PAUSADO.
-image(imgPausado, width / 2, height / 2 - 120, width * 0.4, height * 0.4);
-
-// Botão CONTINUAR.
-image(imgContinuar, width / 2, height * 0.68, width * 0.25, height * 0.13);
-
-// Botão REINICIAR.
-image(imgReiniciar, width / 2, height * 0.84, width * 0.25, height * 0.13);
-
-  pop();
-}
 
   musicaMenu = loadSound("Assets/audio/music_menu.mp3");
 
@@ -513,7 +494,7 @@ function atirar() {
   tiros.push(tiro);
 
   if (somTiro && somTiro.isLoaded()) {
-    somTiro.setVolume(0.5);
+    somTiro.setVolume(0.3);
     somTiro.play();
   }
 }
@@ -598,6 +579,7 @@ function criarVirus() {
 }
 
 function draw() {
+  musicaJogando()
   if (estadoJogo === "menu") {
     if (menu) {
       menu.mostrar();
@@ -971,12 +953,6 @@ function mostrarHitboxes() {
 }
 
 function dimensoesBotaoPausa() {
-  const tamanho = 48;
-  return { x: width - tamanho - 18, y: 18, largura: tamanho, altura: tamanho };
-}
-
-
-function dimensoesBotaoPausa() {
   const tamanho = 38;
   return {
     x: width - tamanho - 18,
@@ -999,27 +975,31 @@ function mostrarBotaoPausa() {
 }
 
 
-function mostrarOverlayPausa() {
-  push();
+function botoesPausa() {
+  const largura = width * 0.25;
+  const altura = height * 0.11;
+  const centroX = width / 2;
 
-  // Escurecer o fundo
+  return {
+    continuar: { x: centroX, y: height * 0.56, largura, altura },
+    reiniciar: { x: centroX, y: height * 0.69, largura, altura },
+    menu: { x: centroX, y: height * 0.82, largura, altura },
+  };
+}
+
+function mostrarOverlayPausa() {
+  const botoes = botoesPausa();
+
+  push();
   noStroke();
   fill(0, 0, 0, 145);
   rect(0, 0, width, height);
 
-  // Imagem de pausa
-imageMode(CENTER);
-  image(imgPausado, width / 2, height / 2 - 120, width * 0.4, height * 0.4);
-
-// Botão continuar
-  image(imgContinuar, width / 2, height * 0.62, width * 0.25, height * 0.13);
-
-// Botão reiniciar
-  image(imgReiniciar, width / 2, height * 0.77, width * 0.25, height * 0.13);
-
-// Botão menu
-  image(imgMenu, width / 2, height * 0.92, width * 0.25, height * 0.13);
-
+  imageMode(CENTER);
+  image(imgPausado, width / 2, height * 0.27, width * 0.4, height * 0.32);
+  image(imgContinuar, botoes.continuar.x, botoes.continuar.y, botoes.continuar.largura, botoes.continuar.altura);
+  image(imgReiniciar, botoes.reiniciar.x, botoes.reiniciar.y, botoes.reiniciar.largura, botoes.reiniciar.altura);
+  image(imgMenu, botoes.menu.x, botoes.menu.y, botoes.menu.largura, botoes.menu.altura);
   pop();
 }
 
@@ -1051,18 +1031,24 @@ function retomarJogo() {
   userStartAudio();
 }
 
-function clicouBotaoContinuarPausa() {
-  let largura = width * 0.25;
-  let altura = height * 0.13;
-  let x = width / 2 - largura / 2;
-  let y = height * 0.68 - altura / 2;
+function clicouBotaoPausaMenu(acao) {
+  const b = botoesPausa()[acao];
+  return mouseX >= b.x - b.largura / 2 &&
+    mouseX <= b.x + b.largura / 2 &&
+    mouseY >= b.y - b.altura / 2 &&
+    mouseY <= b.y + b.altura / 2;
+}
 
-  return (
-    mouseX >= x &&
-    mouseX <= x + largura &&
-    mouseY >= y &&
-    mouseY <= y + altura
-  );
+function clicouBotaoContinuarPausa() {
+  return clicouBotaoPausaMenu("continuar");
+}
+
+function clicouBotaoReiniciarPausa() {
+  return clicouBotaoPausaMenu("reiniciar");
+}
+
+function clicouBotaoMenuPausa() {
+  return clicouBotaoPausaMenu("menu");
 }
 
 function alternarPausa() {
@@ -1138,7 +1124,16 @@ function ativarAudioSeNecessario() {
   }
 }
 
+function voltarMenu() {
+  jogoPausado = false;
+  imagemPausada = null;
+  tempoInicioPausa = 0;
+  estadoJogo = "menu";
+  userStartAudio();
+}
+
 function iniciarJogo() {
+  userStartAudio();
   jogoPausado = false;
   imagemPausada = null;
   tempoInicioPausa = 0;
@@ -1300,6 +1295,19 @@ function telaFinal() {
     botoes.menu.altura,
   );
 }
+
+
+function musicaJogando() {
+  if (!trilhaSonora || !trilhaSonora.isLoaded()) return;
+
+  if (estadoJogo === "jogando" && !trilhaSonora.isPlaying()) {
+    trilhaSonora.setVolume(1.0);
+    trilhaSonora.loop();
+  } else if (estadoJogo !== "jogando" && trilhaSonora.isPlaying()) {
+    trilhaSonora.stop();
+  }
+}
+
 
 function mostrarAnuncioRound() {
   let imagemRound = telasRound[roundAtual];
